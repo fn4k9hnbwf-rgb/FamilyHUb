@@ -1131,6 +1131,11 @@ export default function Organizer({
     <div className="fh-layout">
       <aside className="fh-sidebar">
         <div className="fh-brand">
+          <img
+            src={`${import.meta.env.BASE_URL}icon-192.png`}
+            alt="FamilyHub Logo"
+            style={{ width: 64, height: 64, objectFit: 'contain', borderRadius: 14, marginBottom: 8 }}
+          />
           <strong>FamilyHub</strong>
           <small>Gemeinsam organisiert.</small>
         </div>

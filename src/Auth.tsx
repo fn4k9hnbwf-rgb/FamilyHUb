@@ -58,6 +58,11 @@ export default function Auth() {
   return (
     <main className="auth-page">
       <section className="auth-card">
+        <img
+          src={`${import.meta.env.BASE_URL}icon-512.png`}
+          alt="FamilyHub Logo"
+          style={{ width: 140, height: 140, objectFit: 'contain', display: 'block', margin: '0 auto 16px' }}
+        />
         <h1>FamilyHub</h1>
         <p>Deine Familie. Alles an einem Ort.</p>
 
