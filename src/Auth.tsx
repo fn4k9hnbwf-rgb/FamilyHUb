@@ -1,7 +1,7 @@
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { supabase } from './supabase'
+import { supabase, setRememberLogin } from './supabase'
 import './Auth.css'
 
 export default function Auth() {
@@ -9,6 +9,7 @@ export default function Auth() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [rememberLogin, setRemember] = useState(true)
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -20,6 +21,7 @@ export default function Auth() {
     setMessage('')
 
     try {
+      setRememberLogin(isRegister || rememberLogin)
       if (isRegister) {
         const { error } = await supabase.auth.signUp({
           email: email.trim(),
@@ -108,6 +110,31 @@ export default function Auth() {
               required
             />
           </label>
+
+          {!isRegister && (
+            <label style={{
+              display: 'flex',
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              margin: '12px 0',
+              cursor: 'pointer'
+            }}>
+              <input
+                type="checkbox"
+                checked={rememberLogin}
+                onChange={e => setRemember(e.target.checked)}
+                disabled={loading}
+                style={{
+                  width: 18,
+                  height: 18,
+                  margin: 0,
+                  accentColor: '#4f46e5'
+                }}
+              />
+              Auf diesem Gerät angemeldet bleiben
+            </label>
+          )}
 
           {error && (
             <p className="auth-error" role="alert">
