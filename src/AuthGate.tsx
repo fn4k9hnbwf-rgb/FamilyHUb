@@ -5,6 +5,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import Auth from './Auth'
 import Admin from './Admin'
+import Organizer from './Organizer'
 import './Auth.css'
 
 type Profile = {
@@ -19,9 +20,7 @@ type AuthGateProps = {
   children: ReactNode
 }
 
-export default function AuthGate({
-  children
-}: AuthGateProps) {
+export default function AuthGate(_props: AuthGateProps) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
@@ -32,19 +31,18 @@ export default function AuthGate({
 
   useEffect(() => {
     const {
-      data: { subscription }
-    } = supabase.auth.onAuthStateChange(
-      (_event, newSession) => {
-        setSession(newSession)
-        setLoading(false)
-      }
-    )
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSession(newSession)
+      setLoading(false)
+    })
 
     return () => subscription.unsubscribe()
   }, [])
 
   useEffect(() => {
     let active = true
+    let requestId = 0
 
     setProfile(null)
     setError('')
@@ -54,30 +52,58 @@ export default function AuthGate({
     const currentUserId = userId
 
     async function loadProfile() {
+      const currentRequest = ++requestId
+
       const { data, error } = await supabase
         .from('profiles')
-        .select(
-          'id, display_name, family_id, role, approved'
-        )
+        .select('id, display_name, family_id, role, approved')
         .eq('id', currentUserId)
         .single()
 
-      if (!active) return
+      if (!active || currentRequest !== requestId) return
 
       if (error || !data) {
-        setError(
-          'Dein Benutzerprofil konnte nicht geladen werden.'
-        )
+        setProfile(null)
+        setError('Dein Benutzerprofil konnte nicht geladen werden.')
         return
       }
 
+      setError('')
       setProfile(data as Profile)
     }
 
     void loadProfile()
 
+    // Änderungen der Benutzerrechte regelmäßig prüfen.
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadProfile()
+      }
+    }, 15000)
+
+    function refreshProfile() {
+      if (document.visibilityState === 'visible') {
+        void loadProfile()
+      }
+    }
+
+    window.addEventListener('focus', refreshProfile)
+    window.addEventListener('online', refreshProfile)
+    document.addEventListener(
+      'visibilitychange',
+      refreshProfile,
+    )
+
     return () => {
       active = false
+      clearInterval(interval)
+
+      window.removeEventListener('focus', refreshProfile)
+      window.removeEventListener('online', refreshProfile)
+      document.removeEventListener(
+        'visibilitychange',
+        refreshProfile,
+      )
     }
   }, [userId])
 
@@ -88,7 +114,7 @@ export default function AuthGate({
 
     if (error) {
       setLogoutError(
-        'Abmeldung fehlgeschlagen. Bitte erneut versuchen.'
+        'Abmeldung fehlgeschlagen. Bitte erneut versuchen.',
       )
     }
   }
@@ -107,16 +133,11 @@ export default function AuthGate({
             </p>
           )}
 
-          <button
-            onClick={() => window.location.reload()}
-          >
+          <button onClick={() => window.location.reload()}>
             Erneut prüfen
           </button>
 
-          <button
-            className="auth-switch"
-            onClick={logout}
-          >
+          <button className="auth-switch" onClick={logout}>
             Abmelden
           </button>
         </section>
@@ -129,7 +150,7 @@ export default function AuthGate({
       <main className="auth-page">
         <section className="auth-card">
           <h1>FamilyHub</h1>
-          <p>FamilyHub wird geladen ...</p>
+          <p>FamilyHub wird geladen …</p>
         </section>
       </main>
     )
@@ -146,30 +167,34 @@ export default function AuthGate({
   if (!profile || profile.id !== userId) {
     return statusPage(
       'Profil wird geladen',
-      'Deine Benutzerdaten werden überprüft.'
+      'Deine Benutzerdaten werden überprüft.',
     )
   }
 
   if (!profile.approved) {
     return statusPage(
       'Freischaltung ausstehend',
-      'Dein Konto wurde erstellt. Bitte warte auf die Freischaltung durch den FamilyHub-Administrator.'
+      'Dein Konto ist momentan nicht freigeschaltet. Bitte wende dich an den FamilyHub-Administrator.',
     )
   }
 
-  if (
-    profile.role !== 'global_admin' &&
-    !profile.family_id
-  ) {
+  if (profile.role !== 'global_admin' && !profile.family_id) {
     return statusPage(
       'Familienzuordnung ausstehend',
-      'Dein Konto ist freigeschaltet, wurde aber noch keiner Familie zugeordnet.'
+      'Dein Konto wurde freigeschaltet, aber noch keiner Familie zugeordnet.',
     )
   }
+
+  const roleLabel =
+    profile.role === 'global_admin'
+      ? 'Globaler Administrator'
+      : profile.role === 'family_admin'
+        ? 'Familienadministrator'
+        : 'Familienmitglied'
 
   return (
     <>
-      <div
+      <header
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -179,7 +204,7 @@ export default function AuthGate({
           padding: '12px 20px',
           background: '#ffffff',
           borderBottom: '1px solid #e2e8f0',
-          color: '#334155'
+          color: '#334155',
         }}
       >
         <div>
@@ -188,14 +213,11 @@ export default function AuthGate({
           <span
             style={{
               marginLeft: '12px',
-              fontSize: '13px'
+              fontSize: '13px',
+              color: '#64748b',
             }}
           >
-            {profile.role === 'global_admin'
-              ? 'Globaler Administrator'
-              : profile.role === 'family_admin'
-                ? 'Familienadministrator'
-                : 'Familienmitglied'}
+            {roleLabel}
           </span>
         </div>
 
@@ -207,7 +229,7 @@ export default function AuthGate({
             border: 'none',
             borderRadius: '8px',
             padding: '10px 16px',
-            cursor: 'pointer'
+            cursor: 'pointer',
           }}
         >
           Abmelden
@@ -216,11 +238,18 @@ export default function AuthGate({
         {logoutError && (
           <p role="alert">{logoutError}</p>
         )}
-      </div>
+      </header>
 
-      {profile.role === 'global_admin'
-        ? <Admin />
-        : children}
+      {profile.role === 'global_admin' ? (
+        <Admin />
+      ) : profile.family_id ? (
+        <Organizer
+          key={`${profile.id}:${profile.family_id}`}
+          familyId={profile.family_id}
+          userId={profile.id}
+          displayName={profile.display_name}
+        />
+      ) : null}
     </>
   )
 }
