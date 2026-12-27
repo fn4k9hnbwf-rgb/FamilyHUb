@@ -13,6 +13,8 @@ type OrganizerProps = {
   familyId: string
   userId: string
   displayName: string
+  onOpenFamilyAdmin?: () => void
+  onOpenGlobalAdmin?: () => void
 }
 
 type Page =
@@ -121,6 +123,8 @@ export default function Organizer({
   familyId,
   userId,
   displayName,
+  onOpenFamilyAdmin,
+  onOpenGlobalAdmin,
 }: OrganizerProps) {
   const {
     data,
@@ -1143,6 +1147,18 @@ export default function Organizer({
               {item.label}
             </button>
           ))}
+          {onOpenFamilyAdmin && (
+            <button type="button" onClick={onOpenFamilyAdmin}>
+              <span>👥</span>
+              Meine Familie
+            </button>
+          )}
+          {onOpenGlobalAdmin && (
+            <button type="button" onClick={onOpenGlobalAdmin}>
+              <span>⚙️</span>
+              Globale Administration
+            </button>
+          )}
         </nav>
 
         <div className="fh-connection">
