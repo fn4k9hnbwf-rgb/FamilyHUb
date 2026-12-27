@@ -1,0 +1,146 @@
+
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { supabase } from './supabase'
+import './Auth.css'
+
+export default function Auth() {
+  const [isRegister, setIsRegister] = useState(false)
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setLoading(true)
+    setError('')
+    setMessage('')
+
+    try {
+      if (isRegister) {
+        const { error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: {
+              display_name: name.trim()
+            }
+          }
+        })
+
+        if (error) throw error
+
+        setMessage(
+          'Registrierung übermittelt. Bitte prüfe dein E-Mail-Postfach. Dein Konto muss anschließend freigeschaltet werden.'
+        )
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password
+        })
+
+        if (error) throw error
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Ein Fehler ist aufgetreten.'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <main className="auth-page">
+      <section className="auth-card">
+        <h1>FamilyHub</h1>
+        <p>Deine Familie. Alles an einem Ort.</p>
+
+        <h2>
+          {isRegister ? 'Konto erstellen' : 'Willkommen zurück'}
+        </h2>
+
+        <form onSubmit={handleSubmit}>
+          {isRegister && (
+            <label>
+              Name
+              <input
+                type="text"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                autoComplete="name"
+                required
+              />
+            </label>
+          )}
+
+          <label>
+            E-Mail-Adresse
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              autoComplete="email"
+              required
+            />
+          </label>
+
+          <label>
+            Passwort
+            <input
+              type="password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              autoComplete={
+                isRegister ? 'new-password' : 'current-password'
+              }
+              minLength={isRegister ? 8 : undefined}
+              required
+            />
+          </label>
+
+          {error && (
+            <p className="auth-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          {message && (
+            <p className="auth-message" role="status">
+              {message}
+            </p>
+          )}
+
+          <button type="submit" disabled={loading}>
+            {loading
+              ? 'Bitte warten ...'
+              : isRegister
+                ? 'Registrieren'
+                : 'Anmelden'}
+          </button>
+        </form>
+
+        <button
+          type="button"
+          className="auth-switch"
+          disabled={loading}
+          onClick={() => {
+            setIsRegister(!isRegister)
+            setError('')
+            setMessage('')
+            setPassword('')
+          }}
+        >
+          {isRegister
+            ? 'Bereits registriert? Anmelden'
+            : 'Noch kein Konto? Registrieren'}
+        </button>
+      </section>
+    </main>
+  )
+}
