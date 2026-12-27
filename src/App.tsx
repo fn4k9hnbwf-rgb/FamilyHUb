@@ -60,7 +60,7 @@ function App() {
     setNewTask("");
   }
 
-  function addTextItem(value: string, setter: (items: string[]) => void, clear: () => void) {
+    function addTextItem(value: string, setter: React.Dispatch<React.SetStateAction<string[]>>, clear: () => void) {
     if (!value.trim()) return;
     setter(prev => [...prev, value.trim()]);
     clear();
