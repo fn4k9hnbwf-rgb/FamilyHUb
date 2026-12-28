@@ -1,6 +1,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
+import { saveShoppingSnapshot, notifyNetworkError } from './offlineShopping'
 
 export type FamilyRow = {
   id: string
@@ -220,7 +221,7 @@ export function useFamilyData(
 
       if (currentRequest !== requestId.current) return
 
-      setData({
+      const nextData: FamilyData = {
         calendar_events:
           (results[0].data ?? []) as CalendarEvent[],
         shopping_lists:
@@ -239,12 +240,14 @@ export function useFamilyData(
           (results[7].data ?? []) as OutingResponse[],
         members:
           (results[8].data ?? []) as FamilyMember[],
-      })
-
+      }
+      setData(nextData)
       setLoadedScope(scope)
+      void saveShoppingSnapshot(userId, familyId, nextData.shopping_lists, nextData.shopping_items).catch(() => undefined)
     } catch (err) {
       if (currentRequest === requestId.current) {
         setError(errorMessage(err))
+        notifyNetworkError(err)
       }
     } finally {
       if (currentRequest === requestId.current) {
@@ -356,6 +359,7 @@ export function useFamilyData(
       return true
     } catch (err) {
       setError(errorMessage(err))
+      notifyNetworkError(err)
       return false
     } finally {
       setSavingCount((count) => Math.max(0, count - 1))

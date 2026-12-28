@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 
 import { supabase } from './supabase'
+import { clearOfflineShopping, invalidateOfflineMembership, notifyNetworkError, isNetworkError } from './offlineShopping'
 import Auth from './Auth'
 import Admin from './Admin'
 import Organizer from './Organizer'
@@ -137,6 +138,8 @@ export default function AuthGate(_props: AuthGateProps) {
       if (!active || currentRequest !== requestId) return
 
       if (error || !data) {
+        if (error && isNetworkError(error)) notifyNetworkError(error)
+        else void invalidateOfflineMembership(currentUserId, null, false).catch(() => undefined)
         setProfile(null)
         setError(
           'Dein Benutzerprofil konnte nicht geladen werden.',
@@ -146,6 +149,7 @@ export default function AuthGate(_props: AuthGateProps) {
 
       setError('')
       setProfile(data as Profile)
+      void invalidateOfflineMembership(currentUserId, data.family_id, data.approved).catch(() => undefined)
     }
 
     void loadProfile()
@@ -232,7 +236,9 @@ export default function AuthGate(_props: AuthGateProps) {
 
   async function logout() {
     setLogoutError('')
-
+    try { await clearOfflineShopping() } catch {
+      setLogoutError('Offline-Kopie konnte nicht gelöscht werden. Nach der Abmeldung ist sie nicht mehr zugänglich.')
+    }
     const { error } = await supabase.auth.signOut()
 
     if (error) {

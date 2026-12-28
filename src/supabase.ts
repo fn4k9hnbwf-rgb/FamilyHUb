@@ -22,6 +22,16 @@ export function setRememberLogin(remember: boolean) {
   }
 }
 
+// Only devices where the user opted into persistent sign-in may use the offline cache.
+export function getRememberedUserId(): string | null {
+  if (!rememberLogin) return null
+  try {
+    const storageKey = `sb-${new URL(supabaseUrl).hostname.split('.')[0]}-auth-token`
+    const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
+    return typeof saved?.user?.id === 'string' ? saved.user.id : null
+  } catch { return null }
+}
+
 const authStorage = {
   getItem(key: string) {
     return rememberLogin
