@@ -14,6 +14,47 @@ export default function Auth() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
+  async function handleForgotPassword() {
+    setError('')
+    setMessage('')
+
+    if (!email.trim()) {
+      setError('Bitte gib zuerst deine E-Mail-Adresse ein.')
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      const url = new URL(
+        import.meta.env.BASE_URL,
+        window.location.origin
+      )
+
+      url.searchParams.set('recovery', '1')
+
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        email.trim(),
+        { redirectTo: url.href }
+      )
+
+      if (error) throw error
+
+      setMessage(
+        'Falls ein Konto mit dieser E-Mail-Adresse besteht, erhältst du einen Link zum Zurücksetzen deines Passworts.'
+      )
+      setPassword('')
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Die Anfrage konnte nicht gesendet werden.'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setLoading(true)
@@ -156,6 +197,17 @@ export default function Auth() {
                 : 'Anmelden'}
           </button>
         </form>
+
+        {!isRegister && (
+          <button
+            type="button"
+            className="auth-switch"
+            disabled={loading}
+            onClick={handleForgotPassword}
+          >
+            Passwort vergessen?
+          </button>
+        )}
 
         <button
           type="button"

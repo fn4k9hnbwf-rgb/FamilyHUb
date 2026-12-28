@@ -45,6 +45,49 @@ const authStorage = {
   }
 }
 
+const recoveryUrl = new URL(window.location.href)
+const recoveryHash = new URLSearchParams(
+  recoveryUrl.hash.slice(1)
+)
+
+type RecoveryState =
+  | { status: 'none' | 'loading' | 'invalid' }
+  | { status: 'ready'; userId: string; email: string }
+
+let recoveryState: RecoveryState = {
+  status:
+    recoveryUrl.searchParams.get('recovery') === '1' ||
+    recoveryHash.get('type') === 'recovery'
+      ? 'loading'
+      : 'none'
+}
+
+const recoveryListeners = new Set<() => void>()
+
+function setRecoveryState(state: RecoveryState) {
+  recoveryState = state
+  recoveryListeners.forEach(listener => listener())
+}
+
+export function getRecoveryState() {
+  return recoveryState
+}
+
+export function subscribeRecovery(listener: () => void) {
+  recoveryListeners.add(listener)
+  return () => {
+    recoveryListeners.delete(listener)
+  }
+}
+
+export function endPasswordRecovery() {
+  const url = new URL(window.location.href)
+  url.searchParams.delete('recovery')
+  url.hash = ''
+  window.history.replaceState(null, '', url.href)
+  setRecoveryState({ status: 'none' })
+}
+
 export const supabase = createClient(
   supabaseUrl,
   supabaseKey,
@@ -57,3 +100,26 @@ export const supabase = createClient(
     }
   }
 )
+
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY' && session) {
+    setRecoveryState({
+      status: 'ready',
+      userId: session.user.id,
+      email: session.user.email ?? ''
+    })
+  } else if (
+    event === 'INITIAL_SESSION' &&
+    recoveryState.status === 'loading'
+  ) {
+    setRecoveryState({ status: 'invalid' })
+  } else if (
+    recoveryState.status === 'ready' &&
+    (
+      event === 'SIGNED_OUT' ||
+      (session && session.user.id !== recoveryState.userId)
+    )
+  ) {
+    setRecoveryState({ status: 'invalid' })
+  }
+})
