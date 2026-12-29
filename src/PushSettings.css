@@ -1,0 +1,5 @@
+.fh-push-settings {display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:100%}
+.fh-push-button {white-space:normal;max-width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:8px 12px;color:#1e293b;background:#f8fafc;cursor:pointer;font:inherit}
+.fh-push-button[aria-pressed=true] {color:#065f46;background:#ecfdf5;border-color:#a7f3d0}
+.fh-push-button:disabled {opacity:.65;cursor:wait}
+.fh-push-message {font-size:12px;line-height:1.4;max-width:300px;color:#475569}

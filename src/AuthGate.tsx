@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 
 import { supabase } from './supabase'
+import PushSettings, { removeDevicePush } from './PushSettings'
 import { clearOfflineShopping, invalidateOfflineMembership, notifyNetworkError, isNetworkError } from './offlineShopping'
 import Auth from './Auth'
 import Admin from './Admin'
@@ -235,6 +236,9 @@ export default function AuthGate(_props: AuthGateProps) {
   }, [isGlobalAdmin, ownFamilyId, view, familiesVersion])
 
   async function logout() {
+    try { await removeDevicePush() } catch {
+      console.warn("FamilyHub: Push-Abo konnte nicht vollständig beendet werden.")
+    }
     setLogoutError('')
     try { await clearOfflineShopping() } catch {
       setLogoutError('Offline-Kopie konnte nicht gelöscht werden. Nach der Abmeldung ist sie nicht mehr zugänglich.')
@@ -508,6 +512,8 @@ export default function AuthGate(_props: AuthGateProps) {
             flexWrap: 'wrap',
           }}
         >
+          {profile.family_id && <PushSettings key={profile.id} userId={profile.id} familyId={profile.family_id} />}
+
           {!showingOrganizer && profile.family_id && (
             <button onClick={() => setView('organizer')}>
               Organizer
